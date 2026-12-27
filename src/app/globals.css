@@ -13,6 +13,7 @@
   --muted: #f1eee7;
   --muted-foreground: #66615a;
   --accent: #f4f1ea;
+  --hover: #f5f4f1;
   --border: #e8e4dc;
   --input: #ddd8ce;
   --ring: #b8860b;
@@ -37,6 +38,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-hover: var(--hover);
   --color-accent-foreground: var(--foreground);
   --color-border: var(--border);
   --color-input: var(--input);

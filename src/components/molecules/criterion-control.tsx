@@ -30,12 +30,27 @@ function describePrevious(criterion: Criterion, original: Criterion): string[] {
   return previous;
 }
 
-/** One criterion: its threshold control (when it has one) and its importance. */
+/** One criterion: its importance and, when it has one, its threshold control. */
 export function CriterionControl({ criterion, original, onChange }: CriterionControlProps) {
   return (
-    <CriterionField label={criterion.label} previous={describePrevious(criterion, original)}>
-      {criterion.id === "retail_experience" && (
-        <div className="flex items-center gap-3">
+    <CriterionField
+      label={criterion.label}
+      previous={describePrevious(criterion, original)}
+      action={
+        <SelectField
+          variant="inline"
+          label={`${criterion.label} importance`}
+          hideLabel
+          menuAlign="end"
+          menuClassName="min-w-40"
+          value={criterion.importance}
+          options={IMPORTANCE_OPTIONS}
+          onChange={(importance) => onChange({ ...criterion, importance })}
+        />
+      }
+    >
+      {criterion.id === "retail_experience" ? (
+        <div className="flex min-h-8 items-center gap-3">
           <Slider
             aria-label={criterion.label}
             aria-valuetext={formatYears(criterion.value)}
@@ -44,27 +59,21 @@ export function CriterionControl({ criterion, original, onChange }: CriterionCon
             step={1}
             onValueChange={([value]) => onChange({ ...criterion, value })}
           />
-          <output className="w-16 shrink-0 text-right text-sm tabular-nums">
+          <output className="w-16 shrink-0 text-right text-sm font-medium tabular-nums">
             {formatYears(criterion.value)}
           </output>
         </div>
-      )}
-      <div className="flex flex-wrap gap-3">
-        {criterion.id === "german_proficiency" && (
-          <SelectField
-            label="Minimum level"
-            value={criterion.value}
-            options={LEVEL_OPTIONS}
-            onChange={(value) => onChange({ ...criterion, value })}
-          />
-        )}
+      ) : criterion.id === "german_proficiency" ? (
         <SelectField
-          label="Importance"
-          value={criterion.importance}
-          options={IMPORTANCE_OPTIONS}
-          onChange={(importance) => onChange({ ...criterion, importance })}
+          variant="inline"
+          label="Minimum level"
+          menuAlign="start"
+          menuClassName="min-w-[100px]"
+          value={criterion.value}
+          options={LEVEL_OPTIONS}
+          onChange={(value) => onChange({ ...criterion, value })}
         />
-      </div>
+      ) : null}
     </CriterionField>
   );
 }

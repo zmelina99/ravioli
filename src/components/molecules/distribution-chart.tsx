@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { CLASSIFICATION_LABELS } from "@/lib/labels";
 import { CLASSIFICATIONS } from "@/lib/scoring";
 import type { Distribution } from "@/lib/simulation";
@@ -27,7 +27,6 @@ export function DistributionChart({ original, simulated, rowHeight }: Distributi
           barGap={2}
           accessibilityLayer={false}
         >
-          <CartesianGrid horizontal={false} stroke="var(--border)" />
           <XAxis type="number" hide allowDecimals={false} />
           <YAxis
             type="category"
@@ -37,7 +36,7 @@ export function DistributionChart({ original, simulated, rowHeight }: Distributi
             axisLine={false}
             tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           />
-          <Tooltip cursor={{ fill: "var(--muted)" }} contentStyle={{ fontSize: 12, borderColor: "var(--border)" }} />
+          {/* <Tooltip cursor={{ fill: "var(--muted)" }} contentStyle={{ fontSize: 12, borderColor: "var(--border)" }} /> */}
           <Bar dataKey="original" name="Original" fill="var(--original)" barSize={11} radius={[0, 4, 4, 0]} isAnimationActive={false} />
           {simulated && (
             <Bar dataKey="simulated" name="Simulated" fill="var(--simulated)" barSize={11} radius={[0, 4, 4, 0]} isAnimationActive={false} />

@@ -26,14 +26,16 @@ export function CriteriaPanel({ original, criteria }: CriteriaPanelProps) {
       {/* Remounting on reset clears the typed instruction. */}
       <InstructionForm key={resetCount} pending={interpreting} onSubmit={interpret} />
       {feedback && <Notice tone={feedback.tone}>{feedback.message}</Notice>}
-      {proposed.map((criterion, index) => (
-        <CriterionControl
-          key={criterion.id}
-          criterion={criterion}
-          original={original[index]}
-          onChange={update}
-        />
-      ))}
+      <div className="divide-y">
+        {proposed.map((criterion, index) => (
+          <CriterionControl
+            key={criterion.id}
+            criterion={criterion}
+            original={original[index]}
+            onChange={update}
+          />
+        ))}
+      </div>
     </Panel>
   );
 }

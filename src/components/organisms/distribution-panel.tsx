@@ -9,7 +9,7 @@ import { CLASSIFICATION_LABELS, formatDifference } from "@/lib/labels";
 import { CLASSIFICATIONS } from "@/lib/scoring";
 import type { Distribution } from "@/lib/simulation";
 
-const ROW_HEIGHT = 48;
+const ROW_HEIGHT = 64;
 
 type DistributionPanelProps = {
   baseline: Distribution;

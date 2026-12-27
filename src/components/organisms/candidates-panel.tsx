@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/molecules/empty-state";
 import { Pagination } from "@/components/molecules/pagination";
 import { Panel } from "@/components/molecules/panel";
 import { SelectField } from "@/components/molecules/select-field";
-import type { Comparison, Simulation } from "@/lib/api-client";
+import type { Comparison, InitialData, Simulation } from "@/lib/api-client";
 import { CLASSIFICATION_LABELS } from "@/lib/labels";
 import { CLASSIFICATIONS, type Classification } from "@/lib/scoring";
 
@@ -20,15 +20,21 @@ const FILTER_OPTIONS: { value: Filter; label: string }[] = [
   ...CLASSIFICATIONS.map((value) => ({ value, label: CLASSIFICATION_LABELS[value] })),
 ];
 
-function CandidateRow({ comparison }: { comparison: Comparison }) {
+function NameCell({ fullName }: { fullName: string }) {
+  return (
+    <TableCell className="align-top">
+      <div className="flex items-center gap-3">
+        <Avatar name={fullName} />
+        <span className="font-medium">{fullName}</span>
+      </div>
+    </TableCell>
+  );
+}
+
+function ComparisonRow({ comparison }: { comparison: Comparison }) {
   return (
     <TableRow>
-      <TableCell className="align-top">
-        <div className="flex items-center gap-3">
-          <Avatar name={comparison.fullName} />
-          <span className="font-medium">{comparison.fullName}</span>
-        </div>
-      </TableCell>
+      <NameCell fullName={comparison.fullName} />
       <TableCell className="align-top">
         <ClassificationBadge classification={comparison.original.classification} />
       </TableCell>
@@ -46,35 +52,45 @@ function CandidateRow({ comparison }: { comparison: Comparison }) {
   );
 }
 
-type ChangedCandidatesProps = {
+type CandidatesPanelProps = {
+  candidates: InitialData["candidates"];
+  /** Null until a criterion changes; the panel then lists current candidates. */
   simulation: Simulation | null;
   updating: boolean;
 };
 
-export function ChangedCandidates({ simulation, updating }: ChangedCandidatesProps) {
+export function CandidatesPanel({ candidates, simulation, updating }: CandidatesPanelProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(0);
 
-  const changed = simulation?.comparisons.filter((comparison) => comparison.changed) ?? [];
-  const filtered = changed.filter(
-    (comparison) => filter === "all" || comparison.simulated.classification === filter,
-  );
+  // Both views share filtering and pagination; only the columns differ.
+  const items = simulation
+    ? simulation.comparisons
+        .filter((comparison) => comparison.changed)
+        .map((comparison) => ({
+          id: comparison.candidateId,
+          classification: comparison.simulated.classification,
+          row: <ComparisonRow key={comparison.candidateId} comparison={comparison} />,
+        }))
+    : candidates.map(({ id, fullName, assessment }) => ({
+        id,
+        classification: assessment.classification,
+        row: (
+          <TableRow key={id}>
+            <NameCell fullName={fullName} />
+            <TableCell>
+              <ClassificationBadge classification={assessment.classification} />
+            </TableCell>
+          </TableRow>
+        ),
+      }));
+  const filtered = items.filter((item) => filter === "all" || item.classification === filter);
   // New results can shorten the list, so keep the page within range.
   const currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
   const rows = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
 
   function renderContent() {
-    if (!simulation) {
-      return updating ? (
-        <EmptyState title="Calculating…" description="Comparing candidates against the new criteria." />
-      ) : (
-        <EmptyState
-          title="No criteria changes yet"
-          description="Adjust a criterion or describe a change to see which candidates move."
-        />
-      );
-    }
-    if (changed.length === 0) {
+    if (simulation && items.length === 0) {
       return (
         <EmptyState
           title="No candidates change classification"
@@ -86,7 +102,7 @@ export function ChangedCandidates({ simulation, updating }: ChangedCandidatesPro
       return (
         <EmptyState
           title="No candidates match this filter"
-          description="Choose another classification to see the other changes."
+          description="Choose another classification to see more candidates."
         />
       );
     }
@@ -96,15 +112,19 @@ export function ChangedCandidates({ simulation, updating }: ChangedCandidatesPro
           <TableHeader>
             <TableRow>
               <TableHead>Candidate</TableHead>
-              <TableHead>Original</TableHead>
-              <TableHead>Simulated</TableHead>
-              <TableHead>Reason for change</TableHead>
+              {simulation ? (
+                <>
+                  <TableHead>Original</TableHead>
+                  <TableHead>Simulated</TableHead>
+                  <TableHead>Reason for change</TableHead>
+                </>
+              ) : (
+                <TableHead>Current classification</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((comparison) => (
-              <CandidateRow key={comparison.candidateId} comparison={comparison} />
-            ))}
+            {rows.map((item) => item.row)}
           </TableBody>
         </Table>
         <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
@@ -114,12 +134,16 @@ export function ChangedCandidates({ simulation, updating }: ChangedCandidatesPro
 
   return (
     <Panel
-      title={simulation ? `Changed candidates (${simulation.changedCount})` : "Changed candidates"}
+      title={
+        simulation
+          ? `Changed candidates (${simulation.changedCount})`
+          : `Current candidates (${candidates.length})`
+      }
       action={
         <div className="flex items-end gap-3">
           {updating && <Spinner label="Updating…" />}
           <SelectField
-            label="Simulated classification"
+            label={simulation ? "Simulated classification" : "Current classification"}
             value={filter}
             options={FILTER_OPTIONS}
             onChange={(value) => {

@@ -15,7 +15,7 @@ export function SimulatorTemplate({ header, heading, criteria, distribution, can
       {header}
       <main className="flex flex-col gap-6 px-12 py-6">
         {heading}
-        <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
+        <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
           {criteria}
           {distribution}
         </div>

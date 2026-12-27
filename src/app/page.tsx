@@ -3,7 +3,7 @@
 import { Button } from "@/components/atoms/button";
 import { Spinner } from "@/components/atoms/spinner";
 import { Notice } from "@/components/molecules/notice";
-import { ChangedCandidates } from "@/components/organisms/changed-candidates";
+import { CandidatesPanel } from "@/components/organisms/candidates-panel";
 import { CriteriaPanel } from "@/components/organisms/criteria-panel";
 import { DistributionPanel } from "@/components/organisms/distribution-panel";
 import { PageHeading } from "@/components/organisms/page-heading";
@@ -43,8 +43,15 @@ function Simulator({ data }: { data: InitialData }) {
           onRetry={retry}
         />
       }
-      // Remounting on reset restores the filter and page.
-      candidates={<ChangedCandidates key={criteria.resetCount} simulation={simulation} updating={updating} />}
+      // Remounting on reset, or on switching views, restores the filter and page.
+      candidates={
+        <CandidatesPanel
+          key={`${criteria.resetCount}-${simulation ? "changed" : "current"}`}
+          candidates={data.candidates}
+          simulation={simulation}
+          updating={updating}
+        />
+      }
     />
   );
 }

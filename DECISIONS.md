@@ -98,6 +98,6 @@ primitives), `molecules`, `organisms` and `templates`, with
 small hooks. The UI is light theme only.
 
 The browser compares proposed and original criteria to mark
-modifications, filters and paginates the changed candidates, and
+modifications, filters and paginates the current or changed candidates, and
 highlights the largest backend-provided difference. All scoring
 and distributions come from the API.
