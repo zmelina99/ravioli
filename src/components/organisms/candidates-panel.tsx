@@ -4,8 +4,8 @@ import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { ClassificationBadge } from "@/components/atoms/classification-badge";
 import { Shimmer } from "@/components/atoms/shimmer";
-import { Spinner } from "@/components/atoms/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/atoms/table";
+import { UpdatingLabel } from "@/components/atoms/updating-label";
 import { ClassificationChange } from "@/components/molecules/classification-change";
 import { EmptyState } from "@/components/molecules/empty-state";
 import { Pagination } from "@/components/molecules/pagination";
@@ -25,6 +25,20 @@ const FILTER_OPTIONS: { value: Filter; label: string }[] = [
   { value: "all", label: "All classifications" },
   ...CLASSIFICATIONS.map((value) => ({ value, label: CLASSIFICATION_LABELS[value] })),
 ];
+
+const NONE_CHANGED_MESSAGE = {
+  title: "No candidates change classification",
+  description: "These criteria give every candidate the same result as before.",
+};
+const NO_MATCH_MESSAGE = {
+  title: "No candidates match this filter",
+  description: "Choose another classification or clear the filter.",
+};
+/** Shown instead of the messages above until the pending results confirm them. */
+const PENDING_MESSAGE = {
+  title: "Checking candidates…",
+  description: "This list will update when the new results are ready.",
+};
 
 type CandidateItemProps = {
   candidate: CandidateView;
@@ -70,6 +84,9 @@ function CandidateRow({ candidate, onOpen }: CandidateItemProps) {
           </TableCell>
         </>
       )}
+      <TableCell className="w-8">
+        <ChevronRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground/60" />
+      </TableCell>
     </TableRow>
   );
 }
@@ -156,25 +173,21 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
   }
 
   function renderContent() {
-    if (simulation && items.length === 0) {
-      return (
-        <EmptyState
-          title="No candidates change classification"
-          description="These criteria give every candidate the same result as before."
-        />
-      );
-    }
     if (filtered.length === 0) {
+      const noneChanged = simulation !== null && items.length === 0;
       return (
-        <EmptyState
-          title="No candidates match this filter"
-          description="Choose another classification or clear the filter."
-          action={
-            <Button variant="outline" size="sm" className="bg-card" onClick={() => changeFilter("all")}>
-              Clear filter
-            </Button>
-          }
-        />
+        <Shimmer active={updating}>
+          <EmptyState
+            {...(updating ? PENDING_MESSAGE : noneChanged ? NONE_CHANGED_MESSAGE : NO_MATCH_MESSAGE)}
+            action={
+              !noneChanged && (
+                <Button variant="outline" size="sm" className="bg-card" onClick={() => changeFilter("all")}>
+                  Clear filter
+                </Button>
+              )
+            }
+          />
+        </Shimmer>
       );
     }
     return (
@@ -199,6 +212,9 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
                   ) : (
                     <TableHead>Current classification</TableHead>
                   )}
+                  <TableHead className="w-8">
+                    <span className="sr-only">Details</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -219,7 +235,7 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
       title={`${simulation ? "Affected" : "Current"} candidates (${count})`}
       action={
         <div className="flex items-end gap-3">
-          {updating && <Spinner label="Updating…" />}
+          <UpdatingLabel visible={updating} />
           <SelectField
             label={simulation ? "Simulated classification" : "Current classification"}
             value={filter}

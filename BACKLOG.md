@@ -12,7 +12,7 @@
 - [x] Candidate movement summary, candidate detail panel with
   scoring breakdown, and mobile layout.
 
-## To do
+- [x] Tried natural language interpretation against the real
+  Anthropic API.
 
-- [ ] Try natural language interpretation against the real
-  Anthropic API (so far only tested with a local stub).
+## To do

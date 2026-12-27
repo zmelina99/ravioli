@@ -31,9 +31,9 @@ export function InstructionForm({ pending, onSubmit }: InstructionFormProps) {
           id={id}
           value={instruction}
           maxLength={500}
-          placeholder="e.g. Make Saturday availability optional"
+          placeholder="Try “Lower German to B1”"
           onChange={(event) => setInstruction(event.target.value)}
-          className="bg-card"
+          className="bg-card placeholder:text-sm"
         />
         <Button type="submit" size="icon" aria-label="Apply instruction" disabled={pending || !instruction.trim()}>
           <ArrowUp aria-hidden="true" />

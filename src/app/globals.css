@@ -67,7 +67,7 @@
 @property --shimmer-dim {
   syntax: "<number>";
   inherits: false;
-  initial-value: 0.4;
+  initial-value: 0.55;
 }
 
 @utility shimmer {

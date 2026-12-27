@@ -1,6 +1,6 @@
 import { Button } from "@/components/atoms/button";
 import { Shimmer } from "@/components/atoms/shimmer";
-import { Spinner } from "@/components/atoms/spinner";
+import { UpdatingLabel } from "@/components/atoms/updating-label";
 import { DistributionChart } from "@/components/molecules/distribution-chart";
 import { DistributionTable } from "@/components/molecules/distribution-table";
 import { MovementSummary } from "@/components/molecules/movement-summary";
@@ -29,8 +29,16 @@ function describeShift({ difference }: Simulation): string {
   return `Largest shift: ${CLASSIFICATION_LABELS[largest]} ${formatDifference(difference[largest])}.`;
 }
 
-function Summary({ simulation, totalApplications }: { simulation: Simulation | null; totalApplications: number }) {
+type SummaryProps = {
+  simulation: Simulation | null;
+  totalApplications: number;
+  updating: boolean;
+};
+
+function Summary({ simulation, totalApplications, updating }: SummaryProps) {
   if (!simulation) return `Baseline for ${totalApplications} applications. Change a criterion to compare.`;
+  // The previous result may no longer hold while a new one is loading.
+  if (simulation.changedCount === 0 && updating) return "Comparing candidates with the new criteria…";
   if (simulation.changedCount === 0) return "No candidate changes classification with these criteria.";
 
   return (
@@ -66,7 +74,7 @@ export function DistributionPanel({
       title="JobFit distribution"
       action={
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          {updating && <Spinner label="Updating…" />}
+          <UpdatingLabel visible={updating} />
           <Legend label="Original" className="bg-original" />
           <Legend label="Simulated" className="bg-simulated" />
         </div>
@@ -80,9 +88,15 @@ export function DistributionPanel({
           </Button>
         </Notice>
       ) : (
-        <div aria-live="polite" className="rounded-md border-l-2 border-l-brand bg-brand-soft px-3 py-2 text-sm">
-          <Summary simulation={simulation} totalApplications={totalApplications} />
-        </div>
+        <Shimmer active={updating}>
+          {/* The minimum height fits the longest summary, so results do not push the chart down. */}
+          <div
+            aria-live="polite"
+            className="flex min-h-[78px] flex-col justify-center rounded-md border-l-2 border-l-brand bg-brand-soft px-3 py-2 text-sm sm:min-h-[58px]"
+          >
+            <Summary simulation={simulation} totalApplications={totalApplications} updating={updating} />
+          </div>
+        </Shimmer>
       )}
       <Shimmer active={updating} className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
