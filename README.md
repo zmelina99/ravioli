@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ravioli
 
-## Getting Started
+A small prototype, inspired by PastaHR's JobFit screening, that lets
+recruiters change screening criteria and see how candidate assessments
+would shift before committing to anything.
 
-First, run the development server:
+**Live demo:** https://ravioli-psi.vercel.app
+
+All candidates are synthetic. Nothing is saved or sent.
+
+## What it does
+
+- Adjust criteria with the controls, or describe a change in plain
+  language ("Lower German to B1").
+- Compare the original and simulated JobFit distributions.
+- See which candidates are affected, and why, with a scoring breakdown.
+- Generate an editable briefing for the hiring manager.
+
+## How it works
+
+Scoring is deterministic TypeScript that runs on the server. Claude only
+translates instructions into criteria changes, which are validated with
+Zod, and drafts briefings from aggregated counts. It never scores
+candidates or sees their data, and the simulator works without it.
+
+Built with Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts
+and the Vercel AI SDK. See [DECISIONS.md](DECISIONS.md) for the reasoning
+behind the main choices.
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For the AI features, add an Anthropic API key to `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+ANTHROPIC_API_KEY=your-key
+```
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test
+npm run typecheck
+npm run lint
+```

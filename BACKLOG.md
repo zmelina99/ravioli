@@ -23,7 +23,5 @@
   AI messages cleared by manual edits, and failed simulations
   marked as outdated.
 
-## To do
-
-- [ ] Add the Vercel Firewall rate limit rule (see DECISIONS.md,
-  section 11).
+- [x] Vercel Firewall rate limit rule for the AI endpoints: 30 requests
+  per IP address per 10 minutes (see DECISIONS.md, section 11).
