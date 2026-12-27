@@ -1,0 +1,91 @@
+# Technical decisions
+
+## 1. Next.js as a full-stack framework
+
+Use Next.js App Router and Route Handlers to keep the frontend
+and backend within a single application.
+
+This reduces setup overhead, simplifies deployment and allows
+sharing TypeScript types and validation schemas.
+
+## 2. Synthetic data and local JSON storage
+
+Use a fixed dataset of synthetic candidates with structured
+evidence extracted from hypothetical applications.
+
+This makes simulations reproducible and avoids introducing
+persistence, external integrations or personal candidate data.
+
+The prototype assumes that evidence extraction has already
+taken place.
+
+## 3. Deterministic scoring engine
+
+Implement candidate evaluation and scoring as pure TypeScript
+functions, following PastaHR's publicly documented JobFit rules
+where available.
+
+Reusing structured candidate evidence allows criteria changes
+to be evaluated without additional LLM calls, reducing latency
+and inference costs while ensuring reproducible results.
+
+Any assumptions about undocumented scoring behavior should
+be explicitly documented.
+
+## 4. AI for natural language interpretation
+
+Use Claude through the Vercel AI SDK to translate natural
+language requests into structured criteria changes.
+
+Validate the generated output with Zod before applying it
+to the simulation.
+
+The scoring engine remains independent of the AI layer.
+The entire simulation must remain usable without AI access.
+
+## 5. Non-destructive simulations
+
+Keep the original screening criteria and candidate assessments
+unchanged throughout the simulation.
+
+Proposed changes exist only within the current session and
+can be reset at any time.
+
+The prototype does not modify real applications or persist
+changes to a recruiting system.
+
+## 6. Server-side simulation and aggregation
+
+All scoring, candidate comparisons, distribution calculations
+and business metrics are computed server-side.
+
+This establishes a single authoritative source for business
+logic and ensures consistency across consumers, independently
+of how data is displayed or paginated.
+
+The frontend manages user interactions and presentation state.
+
+The trade-off is additional network latency, mitigated through
+debouncing and cancellation of outdated requests.
+
+## 7. Scoring and simulation assumptions
+
+- Uncertain takes precedence over every other classification,
+  including an unmet must-have.
+- All four criteria are always present. Making one "optional"
+  means lowering it to nice-to-have, so it still counts slightly.
+- Boolean criteria only accept `true`; only their importance
+  can change.
+- Criterion labels always come from `job.json`.
+- Distribution differences are signed counts (simulated minus
+  original).
+- Explanations are only generated for candidates whose
+  classification changed. Importance changes are listed because
+  reweighting alone can move a candidate.
+
+## 8. AI SDK version and model
+
+Use AI SDK 6, because AI SDK 7 requires Node 22 and the project
+runs on Node 20. Interpretation uses `claude-haiku-5-5` at low
+effort: the task is narrow and every change is re-validated
+against the criterion schema.
