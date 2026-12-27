@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
+/* Light theme only: stop `dark:` utilities from following the OS setting. */
+@custom-variant dark (&:is(.dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf8f4;
+  --foreground: #262626;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #2b2a28;
+  --primary-foreground: #ffffff;
+  --muted: #f1eee7;
+  --muted-foreground: #66615a;
+  --accent: #f4f1ea;
+  --border: #e8e4dc;
+  --input: #ddd8ce;
+  --ring: #b8860b;
+  --destructive: #b42318;
+  --brand: #d9a520;
+  --brand-soft: #fdf7e6;
+  --original: #a8a29e;
+  --simulated: #0f766e;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-original: var(--original);
+  --color-simulated: var(--simulated);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--border);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), sans-serif;
+  }
 }

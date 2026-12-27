@@ -89,3 +89,15 @@ Use AI SDK 6, because AI SDK 7 requires Node 22 and the project
 runs on Node 20. Interpretation uses `claude-haiku-5-5` at low
 effort: the task is narrow and every change is re-validated
 against the criterion schema.
+
+## 9. Frontend structure
+
+Components follow atomic design: `atoms` (including the shadcn/ui
+primitives), `molecules`, `organisms` and `templates`, with
+`app/page.tsx` as the page level. State is local React state in
+small hooks. The UI is light theme only.
+
+The browser compares proposed and original criteria to mark
+modifications, filters and paginates the changed candidates, and
+highlights the largest backend-provided difference. All scoring
+and distributions come from the API.
