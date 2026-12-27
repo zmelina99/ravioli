@@ -1,0 +1,37 @@
+{
+  "job": {
+    "id": "job-store-assistant-zurich",
+    "title": "Store Assistant",
+    "location": "Zürich, Switzerland"
+  },
+  "criteria": [
+    {
+      "id": "retail_experience",
+      "label": "Minimum retail experience",
+      "operator": "gte",
+      "value": 5,
+      "importance": "normal"
+    },
+    {
+      "id": "german_proficiency",
+      "label": "Minimum German proficiency",
+      "operator": "gte",
+      "value": "B2",
+      "importance": "normal"
+    },
+    {
+      "id": "saturday_availability",
+      "label": "Saturday availability",
+      "operator": "equals",
+      "value": true,
+      "importance": "must_have"
+    },
+    {
+      "id": "cash_register_experience",
+      "label": "Cash register experience",
+      "operator": "equals",
+      "value": true,
+      "importance": "nice_to_have"
+    }
+  ]
+}
