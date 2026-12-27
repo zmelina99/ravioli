@@ -1,4 +1,5 @@
 import { Button } from "@/components/atoms/button";
+import { Shimmer } from "@/components/atoms/shimmer";
 import { Spinner } from "@/components/atoms/spinner";
 import { DistributionChart } from "@/components/molecules/distribution-chart";
 import { DistributionTable } from "@/components/molecules/distribution-table";
@@ -83,7 +84,7 @@ export function DistributionPanel({
           <Summary simulation={simulation} totalApplications={totalApplications} />
         </div>
       )}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+      <Shimmer active={updating} className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
           <DistributionChart original={original} simulated={simulated} rowHeight={ROW_HEIGHT} />
         </div>
@@ -93,7 +94,7 @@ export function DistributionPanel({
           difference={simulation?.difference ?? null}
           rowHeight={ROW_HEIGHT}
         />
-      </div>
+      </Shimmer>
     </Panel>
   );
 }

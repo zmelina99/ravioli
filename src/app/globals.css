@@ -62,3 +62,40 @@
     font-family: var(--font-sans), sans-serif;
   }
 }
+
+/* Loading state: dims the content itself while a band of full opacity glides across it. */
+@property --shimmer-dim {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.4;
+}
+
+@utility shimmer {
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--shimmer-dim)) 38%,
+    #000 50%,
+    rgb(0 0 0 / var(--shimmer-dim)) 62%
+  );
+  mask-size: 300% 100%;
+  mask-position: 100% 0;
+  animation:
+    shimmer-in 250ms ease-out,
+    shimmer-sweep 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer-in {
+  from {
+    --shimmer-dim: 1;
+  }
+}
+
+@keyframes shimmer-sweep {
+  to {
+    mask-position: 0 0;
+  }
+}

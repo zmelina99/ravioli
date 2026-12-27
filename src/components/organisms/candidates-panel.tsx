@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { ClassificationBadge } from "@/components/atoms/classification-badge";
+import { Shimmer } from "@/components/atoms/shimmer";
 import { Spinner } from "@/components/atoms/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/atoms/table";
 import { ClassificationChange } from "@/components/molecules/classification-change";
@@ -178,34 +179,36 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
     }
     return (
       <>
-        <ul className="flex flex-col gap-2 md:hidden">
-          {rows.map((candidate) => (
-            <CandidateCard key={candidate.id} candidate={candidate} onOpen={openDetails} />
-          ))}
-        </ul>
-        <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Candidate</TableHead>
-                {simulation ? (
-                  <>
-                    <TableHead>Original</TableHead>
-                    <TableHead>Simulated</TableHead>
-                    <TableHead>Reason for change</TableHead>
-                  </>
-                ) : (
-                  <TableHead>Current classification</TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((candidate) => (
-                <CandidateRow key={candidate.id} candidate={candidate} onOpen={openDetails} />
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <Shimmer active={updating}>
+          <ul className="flex flex-col gap-2 md:hidden">
+            {rows.map((candidate) => (
+              <CandidateCard key={candidate.id} candidate={candidate} onOpen={openDetails} />
+            ))}
+          </ul>
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Candidate</TableHead>
+                  {simulation ? (
+                    <>
+                      <TableHead>Original</TableHead>
+                      <TableHead>Simulated</TableHead>
+                      <TableHead>Reason for change</TableHead>
+                    </>
+                  ) : (
+                    <TableHead>Current classification</TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((candidate) => (
+                  <CandidateRow key={candidate.id} candidate={candidate} onOpen={openDetails} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Shimmer>
         <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
       </>
     );
