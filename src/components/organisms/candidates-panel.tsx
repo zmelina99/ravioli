@@ -1,15 +1,19 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { ClassificationBadge } from "@/components/atoms/classification-badge";
 import { Spinner } from "@/components/atoms/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/atoms/table";
+import { ClassificationChange } from "@/components/molecules/classification-change";
 import { EmptyState } from "@/components/molecules/empty-state";
 import { Pagination } from "@/components/molecules/pagination";
 import { Panel } from "@/components/molecules/panel";
 import { SelectField } from "@/components/molecules/select-field";
-import type { Comparison, InitialData, Simulation } from "@/lib/api-client";
+import { CandidateSheet, type CandidateView } from "@/components/organisms/candidate-sheet";
+import type { InitialData, Simulation } from "@/lib/api-client";
 import { CLASSIFICATION_LABELS } from "@/lib/labels";
+import type { Criterion } from "@/lib/schemas";
 import { CLASSIFICATIONS, type Classification } from "@/lib/scoring";
 
 const PAGE_SIZE = 10;
@@ -21,48 +25,93 @@ const FILTER_OPTIONS: { value: Filter; label: string }[] = [
   ...CLASSIFICATIONS.map((value) => ({ value, label: CLASSIFICATION_LABELS[value] })),
 ];
 
-function NameCell({ fullName }: { fullName: string }) {
-  return (
-    <TableCell className="align-top">
-      <div className="flex items-center gap-3">
-        <Avatar name={fullName} />
-        <span className="font-medium">{fullName}</span>
-      </div>
-    </TableCell>
-  );
-}
+type CandidateItemProps = {
+  candidate: CandidateView;
+  /** Receives the element that should regain focus when the details close. */
+  onOpen: (id: string, opener: HTMLElement | null) => void;
+};
 
-function ComparisonRow({ comparison }: { comparison: Comparison }) {
+/** The button makes the row keyboard accessible; its clicks bubble up to the row handler. */
+function CandidateRow({ candidate, onOpen }: CandidateItemProps) {
+  const { id, fullName, original, simulated, reasons } = candidate;
+
   return (
-    <TableRow>
-      <NameCell fullName={comparison.fullName} />
+    <TableRow
+      className="cursor-pointer has-focus-visible:bg-muted/50"
+      onClick={(event) => onOpen(id, event.currentTarget.querySelector("button"))}
+    >
       <TableCell className="align-top">
-        <ClassificationBadge classification={comparison.original.classification} />
+        <div className="flex items-center gap-3">
+          <Avatar name={fullName} />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            {fullName}
+          </button>
+        </div>
       </TableCell>
-      <TableCell className="align-top">
-        <ClassificationBadge classification={comparison.simulated.classification} />
+      <TableCell className={simulated ? "align-top" : undefined}>
+        <ClassificationBadge classification={original.classification} />
       </TableCell>
-      <TableCell className="min-w-80 align-top whitespace-normal">
-        <ul className="flex flex-col gap-1 text-muted-foreground">
-          {comparison.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </TableCell>
+      {simulated && (
+        <>
+          <TableCell className="align-top">
+            <ClassificationBadge classification={simulated.classification} />
+          </TableCell>
+          <TableCell className="min-w-80 align-top whitespace-normal">
+            <ul className="flex flex-col gap-1 text-muted-foreground">
+              {reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </TableCell>
+        </>
+      )}
     </TableRow>
   );
 }
 
+/** Mobile counterpart of CandidateRow. */
+function CandidateCard({ candidate, onOpen }: CandidateItemProps) {
+  const { id, fullName, original, simulated } = candidate;
+
+  return (
+    <li>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="flex w-full cursor-pointer items-center gap-3 rounded-md border p-3 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        onClick={(event) => onOpen(id, event.currentTarget)}
+      >
+        <Avatar name={fullName} />
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="font-medium break-words">{fullName}</span>
+          <ClassificationChange
+            original={original.classification}
+            simulated={simulated?.classification ?? null}
+          />
+        </span>
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      </button>
+    </li>
+  );
+}
+
 type CandidatesPanelProps = {
+  criteria: Criterion[];
   candidates: InitialData["candidates"];
   /** Null until a criterion changes; the panel then lists current candidates. */
   simulation: Simulation | null;
   updating: boolean;
 };
 
-export function CandidatesPanel({ candidates, simulation, updating }: CandidatesPanelProps) {
+export function CandidatesPanel({ criteria, candidates, simulation, updating }: CandidatesPanelProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const [pagedSimulation, setPagedSimulation] = useState(simulation);
 
   // New results start from the first page (adjusted during render). A failed request
@@ -72,30 +121,33 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
     setPage(0);
   }
 
-  // Both views share filtering and pagination; only the columns differ.
-  const items = simulation
-    ? simulation.comparisons
-        .filter((comparison) => comparison.changed)
-        .map((comparison) => ({
-          id: comparison.candidateId,
-          classification: comparison.simulated.classification,
-          row: <ComparisonRow key={comparison.candidateId} comparison={comparison} />,
-        }))
-    : candidates.map(({ id, fullName, assessment }) => ({
+  // Both views share filtering, pagination and details; only the columns differ.
+  const views: (CandidateView & { listed: boolean })[] = simulation
+    ? simulation.comparisons.map(({ candidateId, changed, ...comparison }) => ({
+        ...comparison,
+        id: candidateId,
+        listed: changed,
+      }))
+    : candidates.map(({ id, fullName, evidence, assessment }) => ({
         id,
-        classification: assessment.classification,
-        row: (
-          <TableRow key={id}>
-            <NameCell fullName={fullName} />
-            <TableCell>
-              <ClassificationBadge classification={assessment.classification} />
-            </TableCell>
-          </TableRow>
-        ),
+        fullName,
+        evidence,
+        original: assessment,
+        simulated: null,
+        reasons: [],
+        listed: true,
       }));
-  const filtered = items.filter((item) => filter === "all" || item.classification === filter);
+  const items = views.filter((view) => view.listed);
+  const filtered = items.filter(
+    ({ original, simulated }) => filter === "all" || (simulated ?? original).classification === filter,
+  );
   const rows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const count = filter === "all" ? `${items.length}` : `${filtered.length} of ${items.length}`;
+
+  function openDetails(id: string, opener: HTMLElement | null) {
+    openerRef.current = opener;
+    setSelectedId(id);
+  }
 
   function changeFilter(value: Filter) {
     setFilter(value);
@@ -126,25 +178,34 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
     }
     return (
       <>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Candidate</TableHead>
-              {simulation ? (
-                <>
-                  <TableHead>Original</TableHead>
-                  <TableHead>Simulated</TableHead>
-                  <TableHead>Reason for change</TableHead>
-                </>
-              ) : (
-                <TableHead>Current classification</TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((item) => item.row)}
-          </TableBody>
-        </Table>
+        <ul className="flex flex-col gap-2 md:hidden">
+          {rows.map((candidate) => (
+            <CandidateCard key={candidate.id} candidate={candidate} onOpen={openDetails} />
+          ))}
+        </ul>
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Candidate</TableHead>
+                {simulation ? (
+                  <>
+                    <TableHead>Original</TableHead>
+                    <TableHead>Simulated</TableHead>
+                    <TableHead>Reason for change</TableHead>
+                  </>
+                ) : (
+                  <TableHead>Current classification</TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((candidate) => (
+                <CandidateRow key={candidate.id} candidate={candidate} onOpen={openDetails} />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
         <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
       </>
     );
@@ -166,6 +227,13 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
       }
     >
       {renderContent()}
+      <CandidateSheet
+        candidate={views.find((view) => view.id === selectedId) ?? null}
+        criteria={criteria}
+        modifiedCriterionIds={simulation?.modifiedCriterionIds ?? []}
+        onClose={() => setSelectedId(null)}
+        onRestoreFocus={() => openerRef.current?.focus()}
+      />
     </Panel>
   );
 }

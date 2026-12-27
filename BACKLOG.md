@@ -9,6 +9,9 @@
 - [x] Frontend: single-page simulator (criteria panel, JobFit
   distribution, changed candidates).
 
+- [x] Candidate movement summary, candidate detail panel with
+  scoring breakdown, and mobile layout.
+
 ## To do
 
 - [ ] Try natural language interpretation against the real

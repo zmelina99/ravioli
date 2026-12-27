@@ -1,12 +1,9 @@
 import { useRef, useState } from "react";
 import { postInterpretation } from "@/lib/api-client";
 import type { Criterion } from "@/lib/schemas";
+import { isModified } from "@/lib/scoring";
 
 type Feedback = { tone: "info" | "error"; message: string };
-
-function isModified(criterion: Criterion, original: Criterion) {
-  return criterion.value !== original.value || criterion.importance !== original.importance;
-}
 
 /** Proposed criteria, edited manually or through natural language instructions. */
 export function useCriteria(original: Criterion[]) {

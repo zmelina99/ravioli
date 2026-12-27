@@ -1,19 +1,17 @@
 import type { z } from "zod";
 import type { Interpretation } from "./interpret";
-import type { Candidate, Criterion, jobFileSchema } from "./schemas";
-import type { Assessment } from "./scoring";
-import type { Distribution, simulate } from "./simulation";
+import type { Criterion, jobFileSchema } from "./schemas";
+import type { Distribution, getAssessedCandidates, simulate } from "./simulation";
 
 export type InitialData = {
   job: z.infer<typeof jobFileSchema>["job"];
   criteria: Criterion[];
   totalApplications: number;
   distribution: Distribution;
-  candidates: (Candidate & { assessment: Assessment })[];
+  candidates: ReturnType<typeof getAssessedCandidates>;
 };
 
 export type Simulation = ReturnType<typeof simulate>;
-export type Comparison = Simulation["comparisons"][number];
 
 async function request<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);

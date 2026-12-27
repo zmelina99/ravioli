@@ -82,6 +82,10 @@ debouncing and cancellation of outdated requests.
 - Explanations are only generated for candidates whose
   classification changed. Importance changes are listed because
   reweighting alone can move a candidate.
+- Movement up or down follows Great > Good > Medium > No Fit.
+  Uncertain has no rank, so changes to or from it are counted
+  separately. With fixed evidence and four constant criteria this
+  count is currently always zero.
 
 ## 8. AI SDK version and model
 
@@ -99,5 +103,6 @@ small hooks. The UI is light theme only.
 
 The browser compares proposed and original criteria to mark
 modifications, filters and paginates the current or changed candidates, and
-highlights the largest backend-provided difference. All scoring
-and distributions come from the API.
+highlights the largest backend-provided difference. All scoring,
+movement counts, points breakdowns and distributions come from the
+API.

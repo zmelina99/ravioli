@@ -2,6 +2,7 @@ import { Button } from "@/components/atoms/button";
 import { Spinner } from "@/components/atoms/spinner";
 import { DistributionChart } from "@/components/molecules/distribution-chart";
 import { DistributionTable } from "@/components/molecules/distribution-table";
+import { MovementSummary } from "@/components/molecules/movement-summary";
 import { Notice } from "@/components/molecules/notice";
 import { Panel } from "@/components/molecules/panel";
 import type { Simulation } from "@/lib/api-client";
@@ -20,19 +21,23 @@ type DistributionPanelProps = {
   onRetry: () => void;
 };
 
-/** Picks what to highlight from the backend's figures. */
-function summarize(simulation: Simulation | null, totalApplications: number): string {
-  if (!simulation) {
-    return `Baseline for ${totalApplications} applications. Change a criterion to compare.`;
-  }
-  const { changedCount, difference } = simulation;
-  if (changedCount === 0) return "No candidate changes classification with these criteria.";
-
-  const headline = `${changedCount} ${changedCount === 1 ? "candidate changes" : "candidates change"} classification.`;
+/** Picks the largest of the backend's differences. */
+function describeShift({ difference }: Simulation): string {
   const [largest] = [...CLASSIFICATIONS].sort((a, b) => Math.abs(difference[b]) - Math.abs(difference[a]));
-  if (difference[largest] === 0) return `${headline} Category totals stay the same.`;
+  if (difference[largest] === 0) return "Category totals stay the same.";
+  return `Largest shift: ${CLASSIFICATION_LABELS[largest]} ${formatDifference(difference[largest])}.`;
+}
 
-  return `${headline} Largest shift: ${CLASSIFICATION_LABELS[largest]} ${formatDifference(difference[largest])}.`;
+function Summary({ simulation, totalApplications }: { simulation: Simulation | null; totalApplications: number }) {
+  if (!simulation) return `Baseline for ${totalApplications} applications. Change a criterion to compare.`;
+  if (simulation.changedCount === 0) return "No candidate changes classification with these criteria.";
+
+  return (
+    <>
+      <MovementSummary changedCount={simulation.changedCount} movement={simulation.movement} />
+      <p className="mt-0.5 text-muted-foreground">{describeShift(simulation)}</p>
+    </>
+  );
 }
 
 function Legend({ label, className }: { label: string; className: string }) {
@@ -74,9 +79,9 @@ export function DistributionPanel({
           </Button>
         </Notice>
       ) : (
-        <p aria-live="polite" className="rounded-md border-l-2 border-l-brand bg-brand-soft px-3 py-2 text-sm">
-          {summarize(simulation, totalApplications)}
-        </p>
+        <div aria-live="polite" className="rounded-md border-l-2 border-l-brand bg-brand-soft px-3 py-2 text-sm">
+          <Summary simulation={simulation} totalApplications={totalApplications} />
+        </div>
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">

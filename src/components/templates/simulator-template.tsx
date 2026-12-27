@@ -13,7 +13,7 @@ export function SimulatorTemplate({ header, heading, criteria, distribution, can
   return (
     <>
       {header}
-      <main className="flex flex-col gap-6 px-12 py-6">
+      <main className="flex flex-col gap-6 px-4 md:px-12 py-6">
         {heading}
         <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
           {criteria}

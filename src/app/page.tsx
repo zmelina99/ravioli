@@ -47,6 +47,7 @@ function Simulator({ data }: { data: InitialData }) {
       candidates={
         <CandidatesPanel
           key={criteria.resetCount}
+          criteria={data.criteria}
           candidates={data.candidates}
           simulation={simulation}
           updating={updating}
@@ -63,7 +64,7 @@ export default function Page() {
   return (
     <>
       <SiteHeader />
-      <main className="px-12 py-10">
+      <main className="px-4 md:px-12 py-10">
         {error ? (
           <Notice tone="error">
             {error}{" "}

@@ -1,13 +1,16 @@
-import type { Candidate, Criterion, Importance } from "./schemas";
+import { formatYears } from "./labels";
+import type { Candidate, Criterion, CriterionId, Importance } from "./schemas";
 import {
   assessCandidate,
   CLASSIFICATIONS,
   evaluateCriterion,
+  isModified,
   type Assessment,
   type Classification,
 } from "./scoring";
 
 export type Distribution = Record<Classification, number>;
+export type Movement = "up" | "down" | "uncertain";
 
 const IMPORTANCE_LABELS: Record<Importance, string> = {
   must_have: "must-have",
@@ -34,9 +37,35 @@ function getDifference(original: Distribution, simulated: Distribution): Distrib
   return difference;
 }
 
+/**
+ * Direction of a classification change, or null when nothing changed. Uncertain means missing
+ * evidence rather than a worse fit, so moving to or from it is neither up nor down.
+ */
+export function getMovement(original: Classification, simulated: Classification): Movement | null {
+  if (original === simulated) return null;
+  if (original === "uncertain" || simulated === "uncertain") return "uncertain";
+  // CLASSIFICATIONS lists the remaining values from best to worst.
+  return CLASSIFICATIONS.indexOf(simulated) < CLASSIFICATIONS.indexOf(original) ? "up" : "down";
+}
+
+/** The candidate's evidence for each criterion as short text. */
+export function getEvidence(candidate: Candidate): Record<CriterionId, string> {
+  const { retailExperienceYears, germanLevel, saturdayAvailability, cashRegisterExperience } = candidate;
+  const describe = <T>(value: T | null, format: (value: T) => string) =>
+    value === null ? "No evidence" : format(value);
+
+  return {
+    retail_experience: describe(retailExperienceYears, formatYears),
+    german_proficiency: describe(germanLevel, (level) => level),
+    saturday_availability: describe(saturdayAvailability, (value) => (value ? "Available" : "Not available")),
+    cash_register_experience: describe(cashRegisterExperience, (value) => (value ? "Yes" : "No")),
+  };
+}
+
 export function getAssessedCandidates(candidates: Candidate[], criteria: Criterion[]) {
   return candidates.map((candidate) => ({
     ...candidate,
+    evidence: getEvidence(candidate),
     assessment: assessCandidate(candidate, criteria),
   }));
 }
@@ -107,17 +136,23 @@ export function simulate(candidates: Candidate[], original: Criterion[], propose
   const comparisons = candidates.map((candidate) => {
     const before = assessCandidate(candidate, original);
     const after = assessCandidate(candidate, proposed);
-    const changed = before.classification !== after.classification;
+    const movement = getMovement(before.classification, after.classification);
+    const changed = movement !== null;
 
     return {
       candidateId: candidate.id,
       fullName: candidate.fullName,
       changed,
+      movement,
+      evidence: getEvidence(candidate),
       original: before,
       simulated: after,
       reasons: changed ? explainChange(candidate, original, proposed) : [],
     };
   });
+
+  const countMovement = (movement: Movement) =>
+    comparisons.filter((comparison) => comparison.movement === movement).length;
 
   const originalDistribution = getDistribution(comparisons.map((c) => c.original));
   const simulatedDistribution = getDistribution(comparisons.map((c) => c.simulated));
@@ -125,6 +160,14 @@ export function simulate(candidates: Candidate[], original: Criterion[], propose
   return {
     totalApplications: candidates.length,
     changedCount: comparisons.filter((c) => c.changed).length,
+    movement: {
+      up: countMovement("up"),
+      down: countMovement("down"),
+      uncertain: countMovement("uncertain"),
+    },
+    modifiedCriterionIds: proposed
+      .filter((criterion, index) => isModified(criterion, original[index]))
+      .map((criterion) => criterion.id),
     originalDistribution,
     simulatedDistribution,
     difference: getDifference(originalDistribution, simulatedDistribution),

@@ -19,6 +19,11 @@ export function formatYears(years: number): string {
   return `${years} ${years === 1 ? "year" : "years"}`;
 }
 
+/** Percentage with at most one decimal, e.g. 81.8%. */
+export function formatScore(score: number): string {
+  return `${Number(score.toFixed(1))}%`;
+}
+
 /** Signed count with a true minus sign, e.g. +7 or −16. */
 export function formatDifference(value: number): string {
   if (value === 0) return "0";

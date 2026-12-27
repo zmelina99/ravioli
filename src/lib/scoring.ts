@@ -10,7 +10,12 @@ export const CLASSIFICATIONS = [
 
 export type Classification = (typeof CLASSIFICATIONS)[number];
 export type CriterionStatus = "met" | "not_met" | "unknown";
-export type CriterionResult = { criterionId: CriterionId; status: CriterionStatus };
+export type CriterionResult = {
+  criterionId: CriterionId;
+  status: CriterionStatus;
+  earnedPoints: number;
+  maxPoints: number;
+};
 
 export type Assessment = {
   classification: Classification;
@@ -20,6 +25,10 @@ export type Assessment = {
   maxPoints: number;
   results: CriterionResult[];
 };
+
+export function isModified(criterion: Criterion, original: Criterion): boolean {
+  return criterion.value !== original.value || criterion.importance !== original.importance;
+}
 
 function toStatus<T>(evidence: T | null, isMet: (value: T) => boolean): CriterionStatus {
   if (evidence === null) return "unknown";
@@ -71,25 +80,22 @@ export function classify(input: {
 
 export function assessCandidate(candidate: Candidate, criteria: Criterion[]): Assessment {
   const weights = getWeights(criteria);
-  const evaluated = criteria.map((criterion) => ({
-    criterion,
-    status: evaluateCriterion(candidate, criterion),
-    weight: weights[criterion.importance],
-  }));
+  const results = criteria.map((criterion): CriterionResult => {
+    const status = evaluateCriterion(candidate, criterion);
+    const maxPoints = weights[criterion.importance];
+    return { criterionId: criterion.id, status, earnedPoints: status === "met" ? maxPoints : 0, maxPoints };
+  });
 
-  const maxPoints = evaluated.reduce((sum, item) => sum + item.weight, 0);
-  const earnedPoints = evaluated.reduce(
-    (sum, item) => sum + (item.status === "met" ? item.weight : 0),
-    0,
-  );
+  const maxPoints = results.reduce((sum, result) => sum + result.maxPoints, 0);
+  const earnedPoints = results.reduce((sum, result) => sum + result.earnedPoints, 0);
   const score = maxPoints === 0 ? 0 : (earnedPoints * 100) / maxPoints;
 
   const classification = classify({
     score,
-    unknownCount: evaluated.filter((item) => item.status === "unknown").length,
+    unknownCount: results.filter((result) => result.status === "unknown").length,
     criteriaCount: criteria.length,
-    hasUnmetMustHave: evaluated.some(
-      (item) => item.criterion.importance === "must_have" && item.status === "not_met",
+    hasUnmetMustHave: criteria.some(
+      (criterion, index) => criterion.importance === "must_have" && results[index].status === "not_met",
     ),
   });
 
@@ -98,6 +104,6 @@ export function assessCandidate(candidate: Candidate, criteria: Criterion[]): As
     score,
     earnedPoints,
     maxPoints,
-    results: evaluated.map((item) => ({ criterionId: item.criterion.id, status: item.status })),
+    results,
   };
 }
