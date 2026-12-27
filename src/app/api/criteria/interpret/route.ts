@@ -1,5 +1,6 @@
+import { AiUnavailableError } from "@/lib/ai";
 import { errorResponse, internalError, parseBody } from "@/lib/api";
-import { AiUnavailableError, interpretInstruction } from "@/lib/interpret";
+import { interpretInstruction } from "@/lib/interpret";
 import { interpretRequestSchema } from "@/lib/schemas";
 
 export async function POST(request: Request) {

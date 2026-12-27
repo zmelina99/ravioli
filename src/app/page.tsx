@@ -9,6 +9,7 @@ import { DistributionPanel } from "@/components/organisms/distribution-panel";
 import { PageHeading } from "@/components/organisms/page-heading";
 import { SiteHeader } from "@/components/organisms/site-header";
 import { SimulatorTemplate } from "@/components/templates/simulator-template";
+import { useBriefing } from "@/hooks/use-briefing";
 import { useCriteria } from "@/hooks/use-criteria";
 import { useInitialData } from "@/hooks/use-initial-data";
 import { useSimulation } from "@/hooks/use-simulation";
@@ -16,9 +17,9 @@ import type { InitialData } from "@/lib/api-client";
 
 function Simulator({ data }: { data: InitialData }) {
   const criteria = useCriteria(data.criteria);
-  const { simulation, updating, error, retry } = useSimulation(
-    criteria.modifiedCount > 0 ? criteria.proposed : null,
-  );
+  const modified = criteria.modifiedCount > 0 ? criteria.proposed : null;
+  const { simulation, updating, error, retry } = useSimulation(modified);
+  const briefing = useBriefing(modified);
   const canReset = criteria.modifiedCount > 0 || criteria.interpreting || criteria.feedback !== null;
 
   return (
@@ -40,6 +41,7 @@ function Simulator({ data }: { data: InitialData }) {
           simulation={simulation}
           updating={updating}
           error={error}
+          briefing={briefing}
           onRetry={retry}
         />
       }

@@ -6,6 +6,8 @@ import { DistributionTable } from "@/components/molecules/distribution-table";
 import { MovementSummary } from "@/components/molecules/movement-summary";
 import { Notice } from "@/components/molecules/notice";
 import { Panel } from "@/components/molecules/panel";
+import { BriefingDialog } from "@/components/organisms/briefing-dialog";
+import type { useBriefing } from "@/hooks/use-briefing";
 import type { Simulation } from "@/lib/api-client";
 import { CLASSIFICATION_LABELS, formatDifference } from "@/lib/labels";
 import { CLASSIFICATIONS } from "@/lib/scoring";
@@ -19,6 +21,7 @@ type DistributionPanelProps = {
   simulation: Simulation | null;
   updating: boolean;
   error: string | null;
+  briefing: ReturnType<typeof useBriefing>;
   onRetry: () => void;
 };
 
@@ -64,6 +67,7 @@ export function DistributionPanel({
   simulation,
   updating,
   error,
+  briefing,
   onRetry,
 }: DistributionPanelProps) {
   const original = simulation?.originalDistribution ?? baseline;
@@ -98,6 +102,7 @@ export function DistributionPanel({
           </div>
         </Shimmer>
       )}
+      <BriefingDialog briefing={briefing} disabled={!simulation || updating || error !== null} />
       <Shimmer active={updating} className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
           <DistributionChart original={original} simulated={simulated} rowHeight={ROW_HEIGHT} />

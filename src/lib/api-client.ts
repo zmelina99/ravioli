@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Briefing } from "./briefing";
 import type { Interpretation } from "./interpret";
 import type { Criterion, jobFileSchema } from "./schemas";
 import type { Distribution, getAssessedCandidates, simulate } from "./simulation";
@@ -39,3 +40,6 @@ export const postSimulation = (criteria: Criterion[], signal: AbortSignal) =>
 
 export const postInterpretation = (instruction: string, criteria: Criterion[], signal: AbortSignal) =>
   post<Interpretation>("/api/criteria/interpret", { instruction, criteria }, signal);
+
+export const postBriefing = (criteria: Criterion[], signal: AbortSignal) =>
+  post<Briefing>("/api/simulations/briefing", { criteria }, signal);

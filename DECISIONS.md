@@ -106,3 +106,15 @@ modifications, filters and paginates the current or changed candidates, and
 highlights the largest backend-provided difference. All scoring,
 movement counts, points breakdowns and distributions come from the
 API.
+
+## 10. AI briefings for hiring managers
+
+Briefings are generated only on request, shown as an editable draft
+and never sent by the app. The server re-runs the simulation and gives
+Claude the job title, criteria, category counts and movement counts,
+never candidate information. Causes are not supplied, so the prompt
+forbids claiming any.
+
+Interpretation and briefings share one Claude helper (`lib/ai.ts`). A
+briefing over 120 words is rejected and reported as unavailable; the
+prompt asks for 60 to 90 so that this is rare.

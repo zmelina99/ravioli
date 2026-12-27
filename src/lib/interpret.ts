@@ -1,6 +1,5 @@
-import { createAnthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
-import { generateText, Output } from "ai";
 import { z } from "zod";
+import { generateStructured } from "./ai";
 import {
   criterionIdSchema,
   criterionSchema,
@@ -8,8 +7,6 @@ import {
   type Criterion,
 } from "./schemas";
 
-const MODEL_ID = "claude-haiku-5-5";
-const TIMEOUT_MS = 20_000;
 const MAX_OUTPUT_TOKENS = 512;
 const MAX_MESSAGE_LENGTH = 200;
 
@@ -41,8 +38,6 @@ export type Interpretation = {
   changes: CriterionChange[];
   message: string | null;
 };
-
-export class AiUnavailableError extends Error {}
 
 const SYSTEM_PROMPT = `You are a screening criteria interpreter for a recruitment simulator.
 Your sole responsibility is translating natural language instructions into structured modifications to existing criteria.
@@ -133,13 +128,7 @@ function toChanges(output: ModelOutput, criteria: Criterion[]) {
   return { changes, rejected };
 }
 
-async function askModel(
-  instruction: string,
-  criteria: Criterion[],
-  apiKey: string,
-) {
-  const anthropic = createAnthropic({ apiKey });
-
+function askModel(instruction: string, criteria: Criterion[]) {
   // Exclude candidate data and client-supplied labels.
   const currentCriteria = criteria.map(({ id, value, importance }) => ({
     id,
@@ -147,45 +136,21 @@ async function askModel(
     importance,
   }));
 
-  const { output } = await generateText({
-    model: anthropic(MODEL_ID),
-    output: Output.object({ schema: modelOutputSchema }),
+  return generateStructured({
+    task: "Criteria interpretation",
+    schema: modelOutputSchema,
     system: SYSTEM_PROMPT,
-    prompt: JSON.stringify({ currentCriteria, instruction }),
+    input: { currentCriteria, instruction },
     maxOutputTokens: MAX_OUTPUT_TOKENS,
-    maxRetries: 0,
-    abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-    providerOptions: {
-      anthropic: { effort: "low" } satisfies AnthropicLanguageModelOptions,
-    },
+    effort: "low",
   });
-
-  return output;
 }
 
 export async function interpretInstruction(
   instruction: string,
   criteria: Criterion[],
 ): Promise<Interpretation> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-
-  if (!apiKey) {
-    throw new AiUnavailableError("The AI service is not configured.");
-  }
-
-  let output: ModelOutput;
-
-  try {
-    output = await askModel(instruction, criteria, apiKey);
-  } catch (error) {
-    // Avoid logging user instructions or sensitive provider responses.
-    console.error(
-      "Criteria interpretation failed:",
-      error instanceof Error ? error.name : "Unknown error",
-    );
-
-    throw new AiUnavailableError("The AI service is currently unavailable.");
-  }
+  const output = await askModel(instruction, criteria);
 
   const message =
     output.message && output.message.length <= MAX_MESSAGE_LENGTH

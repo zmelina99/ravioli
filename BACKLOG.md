@@ -15,4 +15,7 @@
 - [x] Tried natural language interpretation against the real
   Anthropic API.
 
+- [x] "Generate briefing": an editable message to the hiring manager
+  about the simulated changes (`POST /api/simulations/briefing`).
+
 ## To do
