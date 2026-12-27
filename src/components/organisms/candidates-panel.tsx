@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Avatar } from "@/components/atoms/avatar";
+import { Button } from "@/components/atoms/button";
 import { ClassificationBadge } from "@/components/atoms/classification-badge";
 import { Spinner } from "@/components/atoms/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/atoms/table";
@@ -62,6 +63,14 @@ type CandidatesPanelProps = {
 export function CandidatesPanel({ candidates, simulation, updating }: CandidatesPanelProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(0);
+  const [pagedSimulation, setPagedSimulation] = useState(simulation);
+
+  // New results start from the first page (adjusted during render). A failed request
+  // keeps the previous results, so it leaves the page alone.
+  if (pagedSimulation !== simulation) {
+    setPagedSimulation(simulation);
+    setPage(0);
+  }
 
   // Both views share filtering and pagination; only the columns differ.
   const items = simulation
@@ -85,9 +94,13 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
         ),
       }));
   const filtered = items.filter((item) => filter === "all" || item.classification === filter);
-  // New results can shorten the list, so keep the page within range.
-  const currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
-  const rows = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const rows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const count = filter === "all" ? `${items.length}` : `${filtered.length} of ${items.length}`;
+
+  function changeFilter(value: Filter) {
+    setFilter(value);
+    setPage(0);
+  }
 
   function renderContent() {
     if (simulation && items.length === 0) {
@@ -102,7 +115,12 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
       return (
         <EmptyState
           title="No candidates match this filter"
-          description="Choose another classification to see more candidates."
+          description="Choose another classification or clear the filter."
+          action={
+            <Button variant="outline" size="sm" className="bg-card" onClick={() => changeFilter("all")}>
+              Clear filter
+            </Button>
+          }
         />
       );
     }
@@ -127,18 +145,14 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
             {rows.map((item) => item.row)}
           </TableBody>
         </Table>
-        <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
+        <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
       </>
     );
   }
 
   return (
     <Panel
-      title={
-        simulation
-          ? `Changed candidates (${simulation.changedCount})`
-          : `Current candidates (${candidates.length})`
-      }
+      title={`${simulation ? "Affected" : "Current"} candidates (${count})`}
       action={
         <div className="flex items-end gap-3">
           {updating && <Spinner label="Updating…" />}
@@ -146,10 +160,7 @@ export function CandidatesPanel({ candidates, simulation, updating }: Candidates
             label={simulation ? "Simulated classification" : "Current classification"}
             value={filter}
             options={FILTER_OPTIONS}
-            onChange={(value) => {
-              setFilter(value);
-              setPage(0);
-            }}
+            onChange={changeFilter}
           />
         </div>
       }

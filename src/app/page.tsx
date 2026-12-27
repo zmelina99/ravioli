@@ -43,10 +43,10 @@ function Simulator({ data }: { data: InitialData }) {
           onRetry={retry}
         />
       }
-      // Remounting on reset, or on switching views, restores the filter and page.
+      // Remounting on reset restores the filter and page.
       candidates={
         <CandidatesPanel
-          key={`${criteria.resetCount}-${simulation ? "changed" : "current"}`}
+          key={criteria.resetCount}
           candidates={data.candidates}
           simulation={simulation}
           updating={updating}
