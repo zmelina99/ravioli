@@ -1,7 +1,8 @@
 import { AiUnavailableError } from "@/lib/ai";
-import { errorResponse, internalError, parseBody } from "@/lib/api";
+import { errorResponse, internalError, parseBody, rateLimitResponse } from "@/lib/api";
 import { writeBriefing } from "@/lib/briefing";
 import { candidates, job, originalCriteria, toProposedCriteria } from "@/lib/data";
+import { checkAiRateLimit } from "@/lib/rate-limit";
 import { simulationRequestSchema } from "@/lib/schemas";
 import { simulate } from "@/lib/simulation";
 
@@ -15,6 +16,9 @@ export async function POST(request: Request) {
     if (simulation.modifiedCriterionIds.length === 0) {
       return errorResponse(400, "invalid_request", "Change at least one criterion first.");
     }
+
+    const waitMs = checkAiRateLimit(request);
+    if (waitMs !== null) return rateLimitResponse(waitMs);
 
     return Response.json(
       await writeBriefing(job.title, originalCriteria, proposed, simulation, request.signal),

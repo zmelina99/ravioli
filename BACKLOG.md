@@ -18,4 +18,12 @@
 - [x] "Generate briefing": an editable message to the hiring manager
   about the simulated changes (`POST /api/simulations/briefing`).
 
+- [x] Fixes from testing the deployed site: rate limits on the AI
+  endpoints, clearer reasons when reweighting moves a candidate,
+  AI messages cleared by manual edits, and failed simulations
+  marked as outdated.
+
 ## To do
+
+- [ ] Add the Vercel Firewall rate limit rule (see DECISIONS.md,
+  section 11).

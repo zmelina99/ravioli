@@ -1,6 +1,6 @@
 import { Button } from "@/components/atoms/button";
 import { Shimmer } from "@/components/atoms/shimmer";
-import { UpdatingLabel } from "@/components/atoms/updating-label";
+import { StatusLabel } from "@/components/atoms/status-label";
 import { DistributionChart } from "@/components/molecules/distribution-chart";
 import { DistributionTable } from "@/components/molecules/distribution-table";
 import { MovementSummary } from "@/components/molecules/movement-summary";
@@ -21,6 +21,7 @@ type DistributionPanelProps = {
   simulation: Simulation | null;
   updating: boolean;
   error: string | null;
+  outdated: boolean;
   briefing: ReturnType<typeof useBriefing>;
   onRetry: () => void;
 };
@@ -67,6 +68,7 @@ export function DistributionPanel({
   simulation,
   updating,
   error,
+  outdated,
   briefing,
   onRetry,
 }: DistributionPanelProps) {
@@ -78,7 +80,7 @@ export function DistributionPanel({
       title="JobFit distribution"
       action={
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <UpdatingLabel visible={updating} />
+          <StatusLabel updating={updating} outdated={outdated} />
           <Legend label="Original" className="bg-original" />
           <Legend label="Simulated" className="bg-simulated" />
         </div>
@@ -87,6 +89,7 @@ export function DistributionPanel({
       {error ? (
         <Notice tone="error">
           {error}{" "}
+          {outdated && "The results below are for your previous criteria. "}
           <Button variant="link" className="h-auto p-0 text-destructive underline" onClick={onRetry}>
             Try again
           </Button>
@@ -103,7 +106,7 @@ export function DistributionPanel({
         </Shimmer>
       )}
       <BriefingDialog briefing={briefing} disabled={!simulation || updating || error !== null} />
-      <Shimmer active={updating} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+      <Shimmer active={updating} outdated={outdated} className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
           <DistributionChart original={original} simulated={simulated} rowHeight={ROW_HEIGHT} />
         </div>

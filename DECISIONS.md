@@ -81,7 +81,9 @@ debouncing and cancellation of outdated requests.
   original).
 - Explanations are only generated for candidates whose
   classification changed. Importance changes are listed because
-  reweighting alone can move a candidate.
+  reweighting alone can move a candidate. They state how the
+  criterion's share of the score changed, because relaxing a
+  criterion a candidate meets can lower their classification.
 - Movement up or down follows Great > Good > Medium > No Fit.
   Uncertain has no rank, so changes to or from it are counted
   separately. With fixed evidence and four constant criteria this
@@ -118,3 +120,16 @@ forbids claiming any.
 Interpretation and briefings share one Claude helper (`lib/ai.ts`). A
 briefing over 120 words is rejected and reported as unavailable; the
 prompt asks for 60 to 90 so that this is rare.
+
+## 11. Rate limits on AI endpoints
+
+Interpretation and briefings are public and cost money, so they share
+one limit: 20 requests per IP address and 100 in total per 10 minutes.
+Only valid requests that would reach Claude are counted.
+
+`lib/rate-limit.ts` keeps its counts in memory, which avoids external
+infrastructure. Each server instance therefore counts separately, and
+counts are lost on restart. It is a second line of defence, to be
+combined with a Vercel Firewall rate limit rule covering
+`/api/criteria/interpret` and `/api/simulations/briefing`, and a spend
+limit on the Anthropic account.

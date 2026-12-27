@@ -19,6 +19,8 @@ export function useCriteria(original: Criterion[]) {
 
   function update(next: Criterion) {
     setProposed((current) => current.map((item) => (item.id === next.id ? next : item)));
+    // The message described the criteria before this manual edit.
+    setFeedback(null);
   }
 
   async function interpret(instruction: string): Promise<boolean> {

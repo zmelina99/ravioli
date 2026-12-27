@@ -1,4 +1,4 @@
-import { formatYears } from "./labels";
+import { formatScore, formatYears } from "./labels";
 import type { Candidate, Criterion, CriterionId, Importance } from "./schemas";
 import {
   assessCandidate,
@@ -106,10 +106,26 @@ function describeValueChange(before: Criterion, after: Criterion): string {
   return `The minimum German level ${direction} from ${before.value} to ${after.value}.`;
 }
 
+/** How much of the total score each criterion makes up, as a percentage. */
+function getScoreShare({ results, maxPoints }: Assessment, id: CriterionId): number {
+  const result = results.find((item) => item.criterionId === id);
+  return result ? (result.maxPoints * 100) / maxPoints : 0;
+}
+
+/** Shows why a candidate can move even though their result for the criterion is unchanged. */
+function describeShareChange(before: number, after: number): string[] {
+  const [from, to] = [formatScore(before), formatScore(after)];
+  if (from === to) return [];
+  const effect = after < before ? "more" : "less";
+  return [`It now makes up ${to} of the score instead of ${from}, so the other criteria count for ${effect}.`];
+}
+
 export function explainChange(
   candidate: Candidate,
   original: Criterion[],
   proposed: Criterion[],
+  originalAssessment: Assessment,
+  simulatedAssessment: Assessment,
 ): string[] {
   return proposed.flatMap((after) => {
     const before = original.find((criterion) => criterion.id === after.id);
@@ -124,6 +140,10 @@ export function explainChange(
     if (before.importance !== after.importance) {
       changes.push(
         `${before.label} changed from ${IMPORTANCE_LABELS[before.importance]} to ${IMPORTANCE_LABELS[after.importance]}.`,
+        ...describeShareChange(
+          getScoreShare(originalAssessment, after.id),
+          getScoreShare(simulatedAssessment, after.id),
+        ),
       );
     }
     if (changes.length === 0) return [];
@@ -147,7 +167,7 @@ export function simulate(candidates: Candidate[], original: Criterion[], propose
       evidence: getEvidence(candidate),
       original: before,
       simulated: after,
-      reasons: changed ? explainChange(candidate, original, proposed) : [],
+      reasons: changed ? explainChange(candidate, original, proposed, before, after) : [],
     };
   });
 

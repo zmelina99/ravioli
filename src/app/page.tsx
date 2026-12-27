@@ -18,7 +18,7 @@ import type { InitialData } from "@/lib/api-client";
 function Simulator({ data }: { data: InitialData }) {
   const criteria = useCriteria(data.criteria);
   const modified = criteria.modifiedCount > 0 ? criteria.proposed : null;
-  const { simulation, updating, error, retry } = useSimulation(modified);
+  const { simulation, updating, error, outdated, retry } = useSimulation(modified);
   const briefing = useBriefing(modified);
   const canReset = criteria.modifiedCount > 0 || criteria.interpreting || criteria.feedback !== null;
 
@@ -41,6 +41,7 @@ function Simulator({ data }: { data: InitialData }) {
           simulation={simulation}
           updating={updating}
           error={error}
+          outdated={outdated}
           briefing={briefing}
           onRetry={retry}
         />
@@ -53,6 +54,7 @@ function Simulator({ data }: { data: InitialData }) {
           candidates={data.candidates}
           simulation={simulation}
           updating={updating}
+          outdated={outdated}
         />
       }
     />

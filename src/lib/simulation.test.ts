@@ -67,6 +67,19 @@ describe("simulate", () => {
     expect(simulate(candidates, original, original).modifiedCriterionIds).toEqual([]);
   });
 
+  it("explains how a new importance shifts the score", () => {
+    const relaxed = original.map((criterion): Criterion =>
+      criterion.id === "saturday_availability" ? { ...criterion, importance: "normal" } : criterion,
+    );
+    const { comparisons } = simulate([candidate("a", { retailExperienceYears: 1, cashRegisterExperience: false })], original, relaxed);
+
+    // Relaxing a criterion the candidate meets makes the unmet ones weigh more.
+    expect(comparisons[0].movement).toBe("down");
+    expect(comparisons[0].reasons).toEqual([
+      "Candidate is available on Saturdays. Saturday changed from must-have to normal. It now makes up 28.6% of the score instead of 54.5%, so the other criteria count for more.",
+    ]);
+  });
+
   it("returns a points breakdown that adds up to the totals", () => {
     const { simulated } = result.comparisons[1];
     expect(simulated.results.map(({ earnedPoints, maxPoints }) => [earnedPoints, maxPoints])).toEqual([

@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-type ErrorCode = "invalid_request" | "internal_error" | "ai_unavailable";
+type ErrorCode = "invalid_request" | "internal_error" | "ai_unavailable" | "rate_limited";
 type ErrorDetail = { path: string; message: string };
 
 export function errorResponse(
@@ -15,6 +15,17 @@ export function errorResponse(
 export function internalError(error: unknown) {
   console.error(error);
   return errorResponse(500, "internal_error", "An unexpected error occurred.");
+}
+
+export function rateLimitResponse(waitMs: number) {
+  const minutes = Math.ceil(waitMs / 60_000);
+  const response = errorResponse(
+    429,
+    "rate_limited",
+    `Too many AI requests. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+  );
+  response.headers.set("retry-after", String(Math.ceil(waitMs / 1000)));
+  return response;
 }
 
 /** Returns the validated JSON body, or a ready-made 400 response. */

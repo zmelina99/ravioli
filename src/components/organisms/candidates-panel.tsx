@@ -5,7 +5,7 @@ import { Button } from "@/components/atoms/button";
 import { ClassificationBadge } from "@/components/atoms/classification-badge";
 import { Shimmer } from "@/components/atoms/shimmer";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/atoms/table";
-import { UpdatingLabel } from "@/components/atoms/updating-label";
+import { StatusLabel } from "@/components/atoms/status-label";
 import { ClassificationChange } from "@/components/molecules/classification-change";
 import { EmptyState } from "@/components/molecules/empty-state";
 import { Pagination } from "@/components/molecules/pagination";
@@ -123,9 +123,10 @@ type CandidatesPanelProps = {
   /** Null until a criterion changes; the panel then lists current candidates. */
   simulation: Simulation | null;
   updating: boolean;
+  outdated: boolean;
 };
 
-export function CandidatesPanel({ criteria, candidates, simulation, updating }: CandidatesPanelProps) {
+export function CandidatesPanel({ criteria, candidates, simulation, updating, outdated }: CandidatesPanelProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -176,7 +177,7 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
     if (filtered.length === 0) {
       const noneChanged = simulation !== null && items.length === 0;
       return (
-        <Shimmer active={updating}>
+        <Shimmer active={updating} outdated={outdated}>
           <EmptyState
             {...(updating ? PENDING_MESSAGE : noneChanged ? NONE_CHANGED_MESSAGE : NO_MATCH_MESSAGE)}
             action={
@@ -192,7 +193,7 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
     }
     return (
       <>
-        <Shimmer active={updating}>
+        <Shimmer active={updating} outdated={outdated}>
           <ul className="flex flex-col gap-2 md:hidden">
             {rows.map((candidate) => (
               <CandidateCard key={candidate.id} candidate={candidate} onOpen={openDetails} />
@@ -235,7 +236,7 @@ export function CandidatesPanel({ criteria, candidates, simulation, updating }: 
       title={`${simulation ? "Affected" : "Current"} candidates (${count})`}
       action={
         <div className="flex items-end gap-3">
-          <UpdatingLabel visible={updating} />
+          <StatusLabel updating={updating} outdated={outdated} />
           <SelectField
             label={simulation ? "Simulated classification" : "Current classification"}
             value={filter}

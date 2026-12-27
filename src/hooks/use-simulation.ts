@@ -41,11 +41,15 @@ export function useSimulation(criteria: Criterion[] | null) {
 
   const error = failure && failure.key === key ? failure.message : null;
 
+  const simulation = key === null ? null : (result?.data ?? null);
+
   return {
     // Previous results stay visible while newer ones are loading.
-    simulation: key === null ? null : (result?.data ?? null),
+    simulation,
     updating: key !== null && result?.key !== key && !error,
     error,
+    /** The previous results are still shown because the latest request failed. */
+    outdated: error !== null && simulation !== null,
     retry: () => {
       setFailure(null);
       setAttempt((current) => current + 1);

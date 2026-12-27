@@ -15,7 +15,10 @@ export type InitialData = {
 export type Simulation = ReturnType<typeof simulate>;
 
 async function request<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const response = await fetch(url, init).catch((cause) => {
+    if (init.signal?.aborted) throw cause;
+    throw new Error("Could not reach the server. Check your connection.");
+  });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
     throw new Error(body?.error?.message ?? "Something went wrong. Please try again.");
